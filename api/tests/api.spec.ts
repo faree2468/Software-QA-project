@@ -1,4 +1,4 @@
-import {test, expect, type APIRequestContext} from '@playwright/test';
+import {test, expect, type APIRequestContext, type APIResponse} from '@playwright/test';
 
 async function productId(request: APIRequestContext, name: string) {
     const res = await request.get(`/products/search?q=${encodeURIComponent(name)}`);
@@ -9,23 +9,36 @@ async function productId(request: APIRequestContext, name: string) {
 
 async function categoryId(request: APIRequestContext) {
     const res = await request.get(`/categories`);
-    const ctg = (await res.json()).data[0]
+    const ctg = await res.json();
+    const list = Array.isArray(ctg) ? ctg : ctg.data;
     if (!ctg) throw new Error(`Category not found`);
-    return ctg.id;
+    return list[0].id;
 }
 
 async function brandId(request: APIRequestContext) {
     const res = await request.get(`/brands`);
-    const brand = (await res.json()).data[0];
+    const brand = await res.json();
+    const list = Array.isArray(brand) ? brand : brand.data;
     if (!brand) throw new Error(`Brand not found`);
-    return brand.id;
+    return list[0].id;
 }
 
 async function imageId(request: APIRequestContext) {
     const res = await request.get(`/images`);
-    const image = (await res.json()).data[0];
+    const image = await res.json();
+    const list = Array.isArray(image) ? image : image.data;
     if (!image) throw new Error(`Brand not found`);
-    return image.id;
+    return list[0].id;
+}
+
+async function attachResponse(response: APIResponse) {
+    await test.info().attach('response', {
+        body: JSON.stringify({
+            status: response.status(),
+            body: await response.text()
+        }, null, 2),
+        contentType: 'application/json'
+    })
 }
 
 test('@api GET /products returns all pages containing products', async({ request }) => {
@@ -131,11 +144,12 @@ test('@api GET /products/search?q=pliers returns only matching products', async 
 });
 
 test.fail('@api PATCH /products/{id} does not update and returns error message (FALSE)', async({ request }) => {
-    const id = await productId(request, "Actual Thor Hammer");
+    const id = await productId(request, "Thor Hammer");
     const data = {
         "name" : "Thor Hammer"
     }
     const response = await request.patch(`/products/${id}`, {data: data});
+    await attachResponse(response);
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
 })
@@ -143,9 +157,10 @@ test.fail('@api PATCH /products/{id} does not update and returns error message (
 test.fail('@api POST /brands does not create and returns error message (FALSE)', async({ request }) => {
     const data = {
         "name": "Bosch",
-        "slug" : "Bosch"
+        "slug" : `Bosch-${Date.now()}`
     }
     const response = await request.post('/brands', {data: data});
+    await attachResponse(response);
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
 })
@@ -164,6 +179,7 @@ test.fail('@api POST /products does not create and returns error message (FALSE)
         "product_image_id" : imgId
     }
     const response = await request.post('/products', {data: data});
+    await attachResponse(response);
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
 })
@@ -172,10 +188,11 @@ test.fail('@api POST /users/register does not create and returns error message (
     const data = {
         "first_name": "User", 
         "last_name": "User", 
-        "email": "not-an-email",
+        "email": `not-an-email-${Date.now()}`,
         "password": "Str0ng!Pass2026"
     }
     const response = await request.post('/users/register', {data: data});
+    await attachResponse(response);
     expect(response.status()).toBe(422);
     expect(response.headers()['content-type']).toContain('application/json');
 })
@@ -186,6 +203,7 @@ test.fail('@api PUT /products/{id} does not update and returns error message', a
         "name" : "Overwritten"
     }
     const response = await request.put(`/products/${id}`, {data: data});
+    await attachResponse(response);
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
 })
