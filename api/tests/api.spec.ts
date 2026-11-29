@@ -165,26 +165,20 @@ test.fail('@api POST /brands does not create and returns error message (FALSE)',
     expect(response.headers()['content-type']).toContain('application/json');
 })
 
-test.fail('@api POST /products does not create and returns error message (FALSE)', async({ request }) => {
-    const ctgId = await categoryId(request);
-    const bId = await brandId(request);
-    const imgId = await imageId(request);
+test.fail('@api POST /users/register does not create (invalid first and last name) and returns error message (FALSE)', async({ request }) => {
     const data = {
-        "name": "Bosch drill",
-        "price" : 9.99,
-        "category_id" : ctgId,
-        "brand_id" : bId,
-        "is_location_offer" : true,
-        "is_rental" : false,
-        "product_image_id" : imgId
+        "first_name": "_", 
+        "last_name": "_", 
+        "email": `invalid.names-${Date.now()}@example.com`,
+        "password": "Str0ng!Pass2026"
     }
-    const response = await request.post('/products', {data: data});
+    const response = await request.post('/users/register', {data: data});
     await attachResponse(response);
-    expect(response.status()).toBe(401);
+    expect(response.status()).toBe(422);
     expect(response.headers()['content-type']).toContain('application/json');
 })
 
-test.fail('@api POST /users/register does not create and returns error message (FALSE)', async({ request }) => {
+test.fail('@api POST /users/register does not create (invalid email) and returns error message (FALSE)', async({ request }) => {
     const data = {
         "first_name": "User", 
         "last_name": "User", 
@@ -197,14 +191,18 @@ test.fail('@api POST /users/register does not create and returns error message (
     expect(response.headers()['content-type']).toContain('application/json');
 })
 
-test.fail('@api PUT /products/{id} does not update and returns error message', async({ request }) => {
-    const id = await productId(request, "Chisels");
+test.fail('@api POST /payment/check does not create (invalid account number, name and bank name) and returns error message (FALSE)', async({ request }) => {
     const data = {
-        "name" : "Overwritten"
+        "payment_method": "bank-transfer",
+        "payment_details": {
+            "bank_name": "string",
+            "account_name": "string",
+            "account_number": `${Date.now()}`
+        }
     }
-    const response = await request.put(`/products/${id}`, {data: data});
+    const response = await request.post(`/payment/check`, {data: data});
     await attachResponse(response);
-    expect(response.status()).toBe(401);
+    expect(response.status()).toBe(422);
     expect(response.headers()['content-type']).toContain('application/json');
 })
 
