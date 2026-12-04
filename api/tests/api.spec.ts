@@ -23,6 +23,14 @@ async function brandId(request: APIRequestContext) {
     return list[0].id;
 }
 
+async function brandIdByName(request: APIRequestContext, name: string) {
+    const res = await request.get(`/brands/search?q=${encodeURIComponent(name)}`);
+    const brand = (await res.json()).data.find((b: any) => b.name === name);
+    const list = Array.isArray(brand) ? brand : brand.data;
+    if (!brand) throw new Error(`Brand ${name} not found`);
+    return list[0].id;
+}
+
 async function imageId(request: APIRequestContext) {
     const res = await request.get(`/images`);
     const image = await res.json();
@@ -41,13 +49,13 @@ async function attachResponse(response: APIResponse) {
     })
 }
 
-test('@api GET /products returns all pages containing products', async({ request }) => {
+test('GET /products returns all pages containing products', async({ request }) => {
     const response = await request.get('/products');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/json');
 })
 
-test('@api GET /products/{id} returns the product for a given id', async({ request }) => {
+test('GET /products/{id} returns the product for a given id', async({ request }) => {
     const id = await productId(request, 'Pliers');
     const response = await request.get(`/products/${id}`);
     expect(response.status()).toBe(200);
@@ -64,7 +72,7 @@ test('@api GET /products/{id} returns the product for a given id', async({ reque
     })
 })
 
-test('@api GET /invoices returns unauthorized for guest user', async({ request }) => {
+test('GET /invoices returns unauthorized for guest user', async({ request }) => {
     const response = await request.get('/invoices');
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
@@ -73,7 +81,7 @@ test('@api GET /invoices returns unauthorized for guest user', async({ request }
     });
 })
 
-test('@api POST /users/login with invalid credentials returns unauthorized', async({ request }) => {
+test('POST /users/login with invalid credentials returns unauthorized', async({ request }) => {
     const data = {
         email: "wrongemail@gmail.com",
         password: "wrongpassword123"
@@ -87,7 +95,7 @@ test('@api POST /users/login with invalid credentials returns unauthorized', asy
 
 })
 
-test('@api POST /users/login with valid credentials returns access token (bearer)', async({ request }) => {
+test('POST /users/login with valid credentials returns access token (bearer)', async({ request }) => {
     const data = {
         "email" : "customer@practicesoftwaretesting.com",
         "password" : "welcome01"
@@ -99,7 +107,7 @@ test('@api POST /users/login with valid credentials returns access token (bearer
 
 })
 
-test('@api DELETE /carts/9999 returns 404 for non existent cart ', async({ request }) => {
+test('DELETE /carts/9999 returns 404 for non existent cart ', async({ request }) => {
     const response = await request.delete('/carts/9999');
     expect(response.status()).toBe(404);
     expect(response.headers()['content-type']).toContain('application/json');
@@ -108,14 +116,17 @@ test('@api DELETE /carts/9999 returns 404 for non existent cart ', async({ reque
     });
 })
 
-test('@api POST /carts creates a new cart and returns its id', async({ request }) => {
+test('POST /carts creates a new cart and returns its id', async({ request }) => {
     const response = await request.post('/carts');
     expect(response.status()).toBe(201);
     expect(response.headers()['content-type']).toContain('application/json');
-    expect(await response.json()).toHaveProperty("id");
+    let res = await response.json()
+    expect(res).toHaveProperty("id");
+
+    await request.delete(`/carts/${res}`);
 })
 
-test('@api GET /users/me with a valid token returns the logged-in user', async ({ request }) => {
+test('GET /users/me with a valid token returns the logged-in user', async ({ request }) => {
     const login = await request.post('/users/login', {
         data: { email: 'customer@practicesoftwaretesting.com', password: 'welcome01' }
     });
@@ -131,7 +142,7 @@ test('@api GET /users/me with a valid token returns the logged-in user', async (
     });
 });
 
-test('@api GET /products/search?q=pliers returns only matching products', async ({ request }) => {
+test('GET /products/search?q=pliers returns only matching products', async ({ request }) => {
     const response = await request.get('/products/search?q=pliers');
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/json');
@@ -143,18 +154,21 @@ test('@api GET /products/search?q=pliers returns only matching products', async 
     }
 });
 
-test.fail('@api PATCH /products/{id} does not update and returns error message (FALSE)', async({ request }) => {
-    const id = await productId(request, "Thor Hammer");
+test.fail('PATCH /products/{id} does not update and returns error message (FALSE)', async({ request }) => {
+    let id = await productId(request, "Thor Hammer");
     const data = {
-        "name" : "Thor Hammer"
+        "name" : "Actual Thor Hammer"
     }
     const response = await request.patch(`/products/${id}`, {data: data});
     await attachResponse(response);
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
+
+    id = await productId(request, "Actual Thor Hammer");
+    await request.patch(`/products/${id}`, {data: {"name" : "Thor Hammer"}});
 })
 
-test.fail('@api POST /brands does not create and returns error message (FALSE)', async({ request }) => {
+test.fail('POST /brands does not create and returns error message (FALSE)', async({ request }) => {
     const data = {
         "name": "Bosch",
         "slug" : `Bosch-${Date.now()}`
@@ -163,9 +177,10 @@ test.fail('@api POST /brands does not create and returns error message (FALSE)',
     await attachResponse(response);
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
+
 })
 
-test.fail('@api POST /users/register does not create (invalid first and last name) and returns error message (FALSE)', async({ request }) => {
+test.fail('POST /users/register does not create (invalid first and last name) and returns error message (FALSE)', async({ request }) => {
     const data = {
         "first_name": "_", 
         "last_name": "_", 
@@ -178,7 +193,7 @@ test.fail('@api POST /users/register does not create (invalid first and last nam
     expect(response.headers()['content-type']).toContain('application/json');
 })
 
-test.fail('@api POST /users/register does not create (invalid email) and returns error message (FALSE)', async({ request }) => {
+test.fail('POST /users/register does not create (invalid email) and returns error message (FALSE)', async({ request }) => {
     const data = {
         "first_name": "User", 
         "last_name": "User", 
@@ -191,7 +206,7 @@ test.fail('@api POST /users/register does not create (invalid email) and returns
     expect(response.headers()['content-type']).toContain('application/json');
 })
 
-test.fail('@api POST /payment/check does not create (invalid account number, name and bank name) and returns error message (FALSE)', async({ request }) => {
+test.fail('POST /payment/check does not create (invalid account number, name and bank name) and returns error message (FALSE)', async({ request }) => {
     const data = {
         "payment_method": "bank-transfer",
         "payment_details": {
