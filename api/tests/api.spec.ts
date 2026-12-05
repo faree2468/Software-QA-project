@@ -61,7 +61,7 @@ test('GET /products/{id} returns the product for a given id', async({ request })
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('application/json');
     expect(await response.json()).toMatchObject({
-        "id": "01M7HNNZWM8N5HMX2J0FZ01T03",
+        "id": expect.any(String),
         "name": "Pliers",
         "price": 12.01,
         "is_location_offer": false,

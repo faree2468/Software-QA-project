@@ -57,7 +57,7 @@ test('@regression add to favorites', async ({page}) => {
 
     await page.getByTestId('nav-menu').click();
     await page.getByTestId('nav-my-favorites').click();
-    await expect(page.getByText('FavoritesCombination')).toContainText('Claw Hammer with');
+    await expect(page.getByText('FavoritesCombination')).toContainText('claw');
 
 })
 

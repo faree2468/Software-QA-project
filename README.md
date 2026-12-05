@@ -21,6 +21,7 @@ git clone https://github.com/faree2468/practice-software-testing.git
 cd .\practice-software-testing\
 docker compose up -d
 docker compose exec -u root laravel-api chmod -R 777 storage bootstrap/cache
+# wait a few minutes before running the next command so that all images related to php and database are fully loaded
 docker compose exec laravel-api php artisan migrate:fresh --seed
 ```
 
@@ -37,6 +38,8 @@ When everything is running:
 To reset the data at any time, run the `migrate:fresh --seed` command again.
 
 ## 2. Set up the test project
+
+Clone in a different folder from the forked website
 
 ```bash
 git clone https://github.com/faree2468/Software-QA-project.git
@@ -101,6 +104,8 @@ Some API tests are marked with `test.fail()` because they cover known bugs (for 
 
 The unit tests are kept in a separate repository on the `qa-testing` branch.
 
+Clone in a different folder from the forked website and QA project
+
 ```bash
 git clone -b qa-testing https://github.com/faree2468/web-project-food-delivery.git
 cd .\web-project-food-delivery\
@@ -108,6 +113,10 @@ npm i
 npm test
 npm run coverage   # test coverage report
 ```
+
+Coverage of unit tests
+
+![coverage](https://github.com/faree2468/Software-QA-project/blob/main/images/image.png)
 
 ## Troubleshooting
 
