@@ -1,4 +1,31 @@
 import {test, expect, type APIRequestContext, type APIResponse} from '@playwright/test';
+import users from './test-data/users.json' with {type: 'json'};
+
+type Cleanup = (request: APIRequestContext) => Promise<void>;
+const cleanups: Cleanup[] = [];
+
+function onCleanup(fn: Cleanup) {
+    cleanups.push(fn);
+}
+
+const ADMIN = { email: users.admin.email, password: users.admin.password} ;
+
+async function adminHeaders(request: APIRequestContext) {
+    const res = await request.post('/users/login', { data: ADMIN });
+    const { access_token } = await res.json();
+    return { Authorization: `Bearer ${access_token}` };
+}
+
+test.afterEach(async ({ request }) => {
+    while (cleanups.length) {
+        const fn = cleanups.pop()!;
+        try {
+            await fn(request);
+        } catch (e) {
+            console.warn('cleanup failed:', e);
+        }
+    }
+});
 
 async function productId(request: APIRequestContext, name: string) {
     const res = await request.get(`/products/search?q=${encodeURIComponent(name)}`);
@@ -47,6 +74,16 @@ async function attachResponse(response: APIResponse) {
         }, null, 2),
         contentType: 'application/json'
     })
+}
+
+async function createdId(response: APIResponse): Promise<string | undefined> {
+    if (!response.ok()) return undefined;
+    try {
+        const body = await response.json();
+        return body?.id ?? body?.data?.id;
+    } catch {
+        return undefined;
+    }
 }
 
 test('GET /products returns all pages containing products', async({ request }) => {
@@ -118,6 +155,9 @@ test('DELETE /carts/9999 returns 404 for non existent cart ', async({ request })
 
 test('POST /carts creates a new cart and returns its id', async({ request }) => {
     const response = await request.post('/carts');
+    const id = await createdId(response);
+    if (id) onCleanup(r => r.delete(`/carts/${id}`).then(() => {}));
+
     expect(response.status()).toBe(201);
     expect(response.headers()['content-type']).toContain('application/json');
     let res = await response.json()
@@ -156,6 +196,14 @@ test('GET /products/search?q=pliers returns only matching products', async ({ re
 
 test.fail('PATCH /products/{id} does not update and returns error message (FALSE)', async({ request }) => {
     let id = await productId(request, "Thor Hammer");
+
+    onCleanup(async r => {
+        await r.patch(`/products/${id}`, {
+            headers: await adminHeaders(r),
+            data: { "name": "Thor Hammer" }
+        });
+    });
+
     const data = {
         "name" : "Actual Thor Hammer"
     }
@@ -174,6 +222,10 @@ test.fail('POST /brands does not create and returns error message (FALSE)', asyn
         "slug" : `Bosch-${Date.now()}`
     }
     const response = await request.post('/brands', {data: data});
+    const id = await createdId(response);
+    if (id) onCleanup(async r => {
+        await r.delete(`/brands/${id}`, { headers: await adminHeaders(r) });
+    });
     await attachResponse(response);
     expect(response.status()).toBe(401);
     expect(response.headers()['content-type']).toContain('application/json');
@@ -188,6 +240,10 @@ test.fail('POST /users/register does not create (invalid first and last name) an
         "password": "Str0ng!Pass2026"
     }
     const response = await request.post('/users/register', {data: data});
+    const id = await createdId(response);
+    if (id) onCleanup(async r => {
+        await r.delete(`/users/${id}`, { headers: await adminHeaders(r) });
+    });
     await attachResponse(response);
     expect(response.status()).toBe(422);
     expect(response.headers()['content-type']).toContain('application/json');
@@ -201,6 +257,10 @@ test.fail('POST /users/register does not create (invalid email) and returns erro
         "password": "Str0ng!Pass2026"
     }
     const response = await request.post('/users/register', {data: data});
+    const id = await createdId(response);
+    if (id) onCleanup(async r => {
+        await r.delete(`/users/${id}`, { headers: await adminHeaders(r) });
+    });
     await attachResponse(response);
     expect(response.status()).toBe(422);
     expect(response.headers()['content-type']).toContain('application/json');

@@ -21,7 +21,7 @@ git clone https://github.com/faree2468/practice-software-testing.git
 cd .\practice-software-testing\
 docker compose up -d
 docker compose exec -u root laravel-api chmod -R 777 storage bootstrap/cache
-# wait a few minutes before running the next command so that all images related to php and database are fully loaded
+# wait 10-20 minutes before running migrations (API container installs PHP dependencies on first start which can take a while)
 docker compose exec laravel-api php artisan migrate:fresh --seed
 ```
 
@@ -49,7 +49,7 @@ cd .\Software-QA-project\
 ### E2E tests
 
 ```bash
-npm i
+npm ci
 npx playwright install
 ```
 
@@ -57,7 +57,7 @@ npx playwright install
 
 ```bash
 cd api
-npm i
+npm ci
 ```
 
 The API tests use Playwright's request API only, so you don't need to install browsers for them.
