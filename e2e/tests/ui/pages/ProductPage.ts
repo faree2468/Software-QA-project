@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-const API_URL = 'http://localhost:8091';
+export const API_URL = 'http://localhost:8091';
 
 export async function productId(page: Page, name: string) {
     const res = await page.request.get(
@@ -28,6 +28,10 @@ export class ProductPage {
         await this.page.getByTestId('add-to-cart').click();
         await expect(this.page.getByTestId('nav-cart')).toBeVisible();
     }
-    
+
+    async add_to_favorites() {
+        await this.page.getByTestId('add-to-favorites').click();
+    }
+
     
 }

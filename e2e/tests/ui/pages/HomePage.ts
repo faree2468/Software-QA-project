@@ -5,6 +5,7 @@ export class HomePage {
 
     async open() {
         await this.page.goto('/')
+        await expect(this.page.getByTestId('product-name').first()).toBeVisible();
     }
 
     async search_product(name: string) {
@@ -13,10 +14,16 @@ export class HomePage {
     }
 
     async filter_by_category(category: string) {
-        await this.page.getByText(category).click();
-        await this.page.waitForResponse((response)=>
+        const response = this.page.waitForResponse((response)=>
             response.url().includes('/products') && response.status() === 200
         );
+        await this.page.getByText(category).click();
+        await response;
+    }
+
+    async open_favorites() {
+        await this.page.getByTestId('nav-menu').click();
+        await this.page.getByTestId('nav-my-favorites').click();
     }
 
     async logout() {

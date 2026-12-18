@@ -1,9 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const isCI = !!process.env.CI;
+
 export default defineConfig({
-  testDir: './e2e/tests',
+  testDir: './tests',
   reporter: [['list'], ['html', { open: 'never' }]],
   fullyParallel: true,
+  forbidOnly: isCI,              
+  retries: isCI ? 1 : 0,         
+  workers: isCI ? 2 : '50%',
+  expect: { timeout: 10_000 },
   use: {
     baseURL: 'http://localhost:4200',
     testIdAttribute: 'data-test',
@@ -12,10 +18,10 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'clear db cache',
+      name: 'setup',
       testMatch: /global\.setup\.ts/,
     },
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['clear db cache'] },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, dependencies: ['clear db cache'] },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, dependencies: ['setup'] },
   ],
 });

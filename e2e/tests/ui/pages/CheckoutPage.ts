@@ -7,6 +7,10 @@ export class CheckoutPage {
         await this.page.goto('/checkout');
     }
 
+    async open_from_cart_icon() {
+        await this.page.getByTestId('nav-cart').click();
+    }
+
     async remove_from_cart() {
         await this.page.locator('.btn.btn-danger').click();
     }
@@ -20,6 +24,8 @@ export class CheckoutPage {
     }
 
     async fill_billing_info(country: string, zipcode: string, house_number: string) {
+        await expect(this.page.getByTestId('street')).not.toHaveValue('');
+
         await this.page.getByTestId('country').selectOption(country);
         await this.page.getByTestId("postal_code").fill(zipcode);
         await this.page.getByTestId("house_number").fill(house_number);
