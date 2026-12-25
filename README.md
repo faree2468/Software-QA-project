@@ -19,22 +19,12 @@ The tests run against a local, forked copy of the website.
 ```bash
 git clone https://github.com/faree2468/practice-software-testing.git
 cd .\practice-software-testing\
-docker compose up -d
-docker compose logs -f composer
-docker compose exec -u root laravel-api chmod -R 777 storage bootstrap/cache
-docker compose exec laravel-api php artisan migrate:fresh --seed
+docker compose -p pst-prod -f docker-compose.prod.yml up --pull missing -d
+docker compose -p pst-prod -f docker-compose.prod.yml exec laravel-api php artisan migrate:fresh --seed
+docker compose -p pst-prod exec -u 0 cron chown -R 82:82 storage/framework storage/logs
+docker compose -p pst-prod exec -u 0 cron chmod -R ug+rwX storage/framework storage/logs
 ```
 
-What happens here:
-
-- `docker compose up -d` builds the images (only the first time) and starts the containers. The build shows its own progress.
-- `docker compose logs -f composer` shows the PHP packages being installed, live. It **ends by itself** when the install is done, so you know exactly when to run the next command instead of guessing. This step is the slow one (it can take 10-20 minutes on a slow computer), but only on the first start.
-- The `chmod` command lets the API write its cache and logs. You only need it once after a fresh clone.
-- `migrate:fresh --seed` creates the database tables and the test data.
-
-The web shop also installs its packages and compiles on start. To watch it, run `docker compose logs -f angular-ui` and wait for `Local: http://localhost:4200/` (press `Ctrl+C` to stop watching). You don't have to wait for it by hand before testing: the E2E setup step waits until the shop and the API answer.
-
-> **Tip (optional, much faster):** Docker on Windows is slow when the code lives on the Windows disk (`C:\...`). If you have WSL, clone the website inside WSL (for example in `~/practice-software-testing` from an Ubuntu terminal) and run the same commands there. The package install then takes a few minutes instead of 10-20.
 
 When everything is running:
 

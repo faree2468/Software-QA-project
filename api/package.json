@@ -13,5 +13,8 @@
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.11"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.0"
   }
 }
